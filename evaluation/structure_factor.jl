@@ -1,53 +1,57 @@
-# Structure factor chi(q) of one data point at one temperature (or Lambda), in a plane of reciprocal space.
-#
-# Run by hand:  julia --project=.. structure_factor.jl      (edit the settings below first)
-# Output: <name>_chi<channel>.png
+# Structure factor chi(q) of one data point at one temperature
+
+using Pkg
+Pkg.activate(".")
 
 using JLD2, CairoMakie
 using PMFRGEvaluation                 # also gives SpinFRGLattices, getFourier
 using SpinFRGLattices.Pyrochlore
 
 # ---------------- settings ----------------
-file    = raw"..\data_J2_temperature\data_theta15_phase_diagram\pyro_theta=15.0_J=[0.0, 1.0, -0.3]_NLen=8_N=32.jld2"
-NLen    = 8
-channel = :z
-T       = 0.4                         # flow value to show; the nearest saved step is used
+file    = "data/pyro_theta=15.0_J=[0.25, 1.0, 0.3]_NLen=10_N=32.jld2"
+NLen    = 10
+channel = :y
+T       = 0.2                         # flow value to show; the nearest saved step is used
 plane   = (x, y) -> (x, x, y)         # (kx, ky, kz) as a function of the plot axes; here the (h,h,l) plane
-                                      # (x, y) -> (x, y, 0) gives the (h,k,0) plane
 extent  = 6π
 # ------------------------------------------
 
-struct save_struct{T}                 # layouts of the saved data (JLD2 looks these types up by name)
+# data layout as used in pyro_J2.jl
+struct save_struct{T}
     Chi_x::Array{T,2}; Chi_y::Array{T,2}; Chi_z::Array{T,2}
     Sigma_x::Array{T,2}; Sigma_y::Array{T,2}; Sigma_z::Array{T,2}
     f_int::Vector{T}
 end
-struct Observables{T}
-    Chi_x::Vector{T}; Chi_y::Vector{T}; Chi_z::Vector{T}
+
+# load the data
+function load_flow(path, channel)
+    data  = load_object(path)
+    Tvals = [data[n][2] for n in eachindex(data)]
+    chi = [getproperty(data[n][1], Symbol(:Chi_, channel))[:,1] for n in eachindex(data)]
+
+    return Tvals, chi
 end
+Tvals, chi = load_flow(file, channel)
 
-# 1. read the file, pick the step closest to T
-steps  = load_object(file)
-params = [s[2] for s in steps]
-i      = argmin(abs.(log.(params) .- log(T)))
-chi    = getproperty(steps[i][1], Symbol(:Chi_, channel))
-chi_R  = ndims(chi) == 2 ? chi[:, 1] : chi          # static real-space chi (one value per inequivalent pair)
+i = argmin(abs.(Tvals .- T))
+chi_R = chi[i, 1] # static, real-space chi
 
-# 2. Fourier transform: chi(q) as a function
+# Fourier transform chi_R
 lattice = LatticeInfo(getPyrochlore(NLen), Pyrochlore)
 chi_q   = getFourier(chi_R, lattice)
 
-# 3. evaluate on a grid in the chosen plane and plot
+# Evaluate on a grid in the chosen plane and plot
 k      = range(-extent, extent, length = 200)
 values = [chi_q(plane(x, y)...) for x in k, y in k]
-n      = floor(Int, extent / π)
-ticks  = (collect(-n:n) .* π, string.(-n:n, "π"))
+n      = floor(Int, extent / (2π))
+m      = -n:n                                   # tick index; one tick per 2π
+ticks  = (2π .* m, [j == 0 ? "0" : "$(2j)π" for j in m])
 
 fig = Figure(size = (650, 550))
 ax = Axis(fig[1, 1]; aspect = 1, xticks = ticks, yticks = ticks,
-          title = "χ_$channel(q) at T = $(round(params[i]; sigdigits = 3)), NLen = $NLen")
+          title = "χ_$channel(q) at T = $(round(Tvals[i]; sigdigits = 3)), NLen = $NLen")
 hm = heatmap!(ax, k, k, values; colormap = :magma)
 Colorbar(fig[1, 2], hm)
 name = replace(basename(file), ".jld2" => "")
-save("$(name)_chi$(channel).png", fig)
+save("evaluation/$(name)_chi$(channel).png", fig)
 println("saved $(name)_chi$(channel).png   (max chi in plane = $(maximum(values)))")
