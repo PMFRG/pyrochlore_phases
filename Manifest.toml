@@ -1,8 +1,8 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.12.7"
+julia_version = "1.12.3"
 manifest_format = "2.0"
-project_hash = "dc34f277baf532bd3022cc18785f3fb61e25a192"
+project_hash = "e6186cb38241474d2a2f0aff81b294abd4c1812c"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -382,7 +382,7 @@ weakdeps = ["Dates", "LinearAlgebra"]
 [[deps.CompilerSupportLibraries_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "e66e0078-7015-5450-92f7-15fbd957f2ae"
-version = "1.3.1+2"
+version = "1.3.0+1"
 
 [[deps.CompositionsBase]]
 git-tree-sha1 = "802bb88cd69dfd1509f6670416bd4434015693ad"
@@ -1733,7 +1733,7 @@ version = "0.3.13"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2025.11.4"
+version = "2025.5.20"
 
 [[deps.MuladdMacro]]
 deps = ["PrecompileTools"]
@@ -1917,7 +1917,7 @@ version = "5.0.14+0"
 [[deps.OpenSSL_jll]]
 deps = ["Artifacts", "Libdl"]
 uuid = "458c3c95-2e84-50aa-8efc-19380b2a3a95"
-version = "3.5.6+0"
+version = "3.5.4+0"
 
 [[deps.OpenSpecFun_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "JLLWrappers", "Libdl"]
@@ -2180,7 +2180,7 @@ uuid = "12f9d3e0-c7ac-4982-a146-f6f67cbda763"
 version = "1.0.12"
 
 [[deps.PMFRG_xyz]]
-deps = ["CairoMakie", "DiffEqCallbacks", "FRGLatticePlotting", "FastBroadcast", "InteractiveUtils", "JLD2", "LinearAlgebra", "MuladdMacro", "OrdinaryDiffEq", "OrdinaryDiffEqLowOrderRK", "PMFRG", "PMFRGEvaluation", "RecursiveArrayTools", "SparseArrays", "SpinFRGLattices", "StructArrays", "Unroll"]
+deps = ["ArgParse", "CairoMakie", "DiffEqCallbacks", "FRGLatticePlotting", "FastBroadcast", "InteractiveUtils", "JLD2", "LinearAlgebra", "MuladdMacro", "OrdinaryDiffEq", "OrdinaryDiffEqLowOrderRK", "PMFRG", "PMFRGEvaluation", "RecursiveArrayTools", "SparseArrays", "SpinFRGLattices", "StructArrays", "Unroll"]
 path = "."
 uuid = "785b06fc-d355-4226-8a27-57b35e93bce2"
 version = "0.1.0"

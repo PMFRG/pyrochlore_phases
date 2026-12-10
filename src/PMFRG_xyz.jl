@@ -3,6 +3,7 @@ module PMFRG_xyz
 using RecursiveArrayTools
 using SpinFRGLattices,
     OrdinaryDiffEqLowOrderRK, DiffEqCallbacks, RecursiveArrayTools, StructArrays
+using JLD2
 using SpinFRGLattices.StaticArrays
 using Unroll
 using MuladdMacro
@@ -1379,6 +1380,18 @@ function save_static_chis(State, t, Par)
     return Observables(copy(chi_x), copy(chi_y), copy(chi_z))
 end
 
+function save_to_file(save_func, saved_values, savefile)
+    isnothing(savefile) && return save_func
+    steps = Tuple{eltype(saved_values.saveval),eltype(saved_values.t)}[]
+    return function (State, t, integrator)
+        value = save_func(State, t, integrator)
+        push!(steps, (value, t_to_Lam(t)))
+        save_object(savefile * ".tmp", steps)
+        mv(savefile * ".tmp", savefile; force = true) # an abort while writing never corrupts savefile
+        return value
+    end
+end
+
 function launchPMFRG!(
     State,
     setup,
@@ -1388,6 +1401,7 @@ function launchPMFRG!(
     method = DP5(),
     npoints = 600,
     save_steps = false,
+    savefile = nothing,
 )
     println("Solving FRG")
 
@@ -1400,7 +1414,7 @@ function launchPMFRG!(
 
     ObsSaveat = gettMesh(temp_min, temp_max, npoints)
     saveCB = SavingCallback(
-        save_func,
+        save_to_file(save_func, saved_values, savefile),
         saved_values,
         save_everystep = false,
         saveat = ObsSaveat,
@@ -1526,7 +1540,7 @@ function getChi_z(
             for nK2 = -lenIntw_acc:lenIntw_acc-1
                 npwpw2 = nK + nK2 + 1
                 w2mw = nK2 - nK
-                GGGG = iGx(xi, nK)^2 * iGy(xj, nK2)^2
+                GGGG = iGx(xi, nK) * iGy(xi, nK) * iGx(xj, nK2) * iGy(xj, nK2)
                 flavTransform =
                     (get_w(npwpw2) * get_w(-w2mw) < 0, get_w(-w2mw) < 0, get_w(npwpw2) < 0)
 
@@ -1569,8 +1583,8 @@ function getChi_z(
                     w2mw = nK2 - nK
                     GGGG =
                         iGx(xi, nK) *
-                        iGx(xi, nK + n_nu) *
-                        iGy(xj, nK2) *
+                        iGy(xi, nK + n_nu) *
+                        iGx(xj, nK2) *
                         iGy(xj, nK2 + n_nu)
                     flavTransform = (
                         get_w(npwpw2) * get_w(-w2mw) < 0,
@@ -1611,7 +1625,7 @@ function getChi_x(
             for nK2 = -lenIntw_acc:lenIntw_acc-1
                 npwpw2 = nK + nK2 + 1
                 w2mw = nK2 - nK
-                GGGG = iGy(xi, nK)^2 * iGz(xj, nK2)^2
+                GGGG = iGy(xi, nK) * iGz(xi, nK) * iGy(xj, nK2) * iGz(xj, nK2)
                 flavTransform =
                     (get_w(npwpw2) * get_w(-w2mw) < 0, get_w(-w2mw) < 0, get_w(npwpw2) < 0)
                 Chi[Rij] += GGGG * Vyz2(Rij, 0, npwpw2, -w2mw, flavTransform)
@@ -1653,15 +1667,15 @@ function getChi_x(
                     w2mw = nK2 - nK
                     GGGG =
                         iGy(xi, nK) *
-                        iGy(xi, nK + n_nu) *
-                        iGz(xj, nK2) *
+                        iGz(xi, nK + n_nu) *
+                        iGy(xj, nK2) *
                         iGz(xj, nK2 + n_nu)
                     flavTransform = (
                         get_w(npwpw2) * get_w(-w2mw) < 0,
                         get_w(-w2mw) < 0,
                         get_w(npwpw2) < 0,
                     )
-                    Chi[Rij, i_nu] += GGGG * Vyz2(Rij, n_nu, npwpw2, -w2mw, flavTransform) ####### hier denken
+                    Chi[Rij, i_nu] += GGGG * Vyz2(Rij, n_nu, npwpw2, -w2mw, flavTransform)
                 end
             end
         end
@@ -1695,7 +1709,7 @@ function getChi_y(
             for nK2 = -lenIntw_acc:lenIntw_acc-1
                 npwpw2 = nK + nK2 + 1
                 w2mw = nK2 - nK
-                GGGG = iGz(xi, nK)^2 * iGx(xj, nK2)^2
+                GGGG = iGz(xi, nK) * iGx(xi, nK) * iGz(xj, nK2) * iGx(xj, nK2)
                 flavTransform =
                     (get_w(npwpw2) * get_w(-w2mw) < 0, get_w(-w2mw) < 0, get_w(npwpw2) < 0)
                 Chi[Rij] += GGGG * Vzx2(Rij, 0, npwpw2, -w2mw, flavTransform)
@@ -1737,8 +1751,8 @@ function getChi_y(
                     w2mw = nK2 - nK
                     GGGG =
                         iGz(xi, nK) *
-                        iGz(xi, nK + n_nu) *
-                        iGx(xj, nK2) *
+                        iGx(xi, nK + n_nu) *
+                        iGz(xj, nK2) *
                         iGx(xj, nK2 + n_nu)
                     flavTransform = (
                         get_w(npwpw2) * get_w(-w2mw) < 0,

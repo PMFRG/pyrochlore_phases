@@ -23,7 +23,4 @@ export JULIA_DEPOT_PATH=/scratch/hpc-prf-pm2frg/pm2frg18/.julia
 
 julia -t ${SLURM_CPUS_PER_TASK} pyro_J2.jl "$@" # This needs to contain Jx, Jy, ...
 
-exit 
-
-
-
+exit
